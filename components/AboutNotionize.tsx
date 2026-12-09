@@ -1,114 +1,278 @@
 // components/AboutNotionize.tsx
 "use client";
 
-import { useState } from "react";
-import { Check, Zap, Lightbulb, Users, BarChart } from "lucide-react";
+import { useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { BarChart, Check, Lightbulb, Rocket, Sparkles, Users, Zap } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { BentoGrid, BentoItem, Card, Reveal, Section } from "@/components/ui";
+import { accentStyles } from "@/lib/accents";
+import type { Accent } from "@/lib/accents";
+import { duration, ease } from "@/lib/motion";
 
-export default function AboutNotionize() {
-  const [activeTab, setActiveTab] = useState("mission");
+type TabKey = "mission" | "vision" | "approach";
 
-  const sections = {
-    mission: {
-      title: "Our Mission",
-      icon: <Zap className="w-6 h-6" />,
-      content: "Empower individuals and businesses to achieve peak productivity through intelligent Notion solutions and automation.",
-    },
-    vision: {
-      title: "Our Vision",
-      icon: <Lightbulb className="w-6 h-6" />,
-      content: "A world where everyone can harness the full potential of Notion to work smarter, not harder.",
-    },
-    approach: {
-      title: "Our Approach",
-      icon: <BarChart className="w-6 h-6" />,
-      content: "We combine deep Notion expertise with cutting-edge automation to create tailored solutions that drive real results.",
-    },
+const tabs: { key: TabKey; title: string; icon: LucideIcon; content: string }[] = [
+  {
+    key: "mission",
+    title: "Our Mission",
+    icon: Zap,
+    content:
+      "Empower individuals and businesses to achieve peak productivity through intelligent Notion solutions and automation.",
+  },
+  {
+    key: "vision",
+    title: "Our Vision",
+    icon: Lightbulb,
+    content:
+      "A world where everyone can harness the full potential of Notion to work smarter, not harder.",
+  },
+  {
+    key: "approach",
+    title: "Our Approach",
+    icon: BarChart,
+    content:
+      "We combine deep Notion expertise with cutting-edge automation to create tailored solutions that drive real results.",
+  },
+];
+
+type Item = {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  accent: Accent;
+};
+
+const features: (Item & { colSpan: 1 | 2 | 3 })[] = [
+  {
+    title: "Expert Guidance",
+    description: "Get expert advice from certified Notion consultants with years of experience.",
+    icon: Users,
+    accent: "templates",
+    colSpan: 2,
+  },
+  {
+    title: "Custom Solutions",
+    description:
+      "Tailored Notion setups designed specifically for your workflow and business needs.",
+    icon: Check,
+    accent: "audits",
+    colSpan: 1,
+  },
+  {
+    title: "Ongoing Support",
+    description:
+      "Continued assistance to ensure you get the most out of your Notion workspace.",
+    icon: Zap,
+    accent: "automation",
+    colSpan: 3,
+  },
+];
+
+const values: Item[] = [
+  {
+    title: "Empowerment",
+    description:
+      "We believe in giving people the tools and knowledge to take control of their digital workspace.",
+    icon: Rocket,
+    accent: "templates",
+  },
+  {
+    title: "Innovation",
+    description:
+      "Constantly exploring new ways to leverage Notion's capabilities for better productivity.",
+    icon: Lightbulb,
+    accent: "audits",
+  },
+  {
+    title: "Simplicity",
+    description: "Making complex systems feel simple and intuitive for everyone to use.",
+    icon: Sparkles,
+    accent: "automation",
+  },
+];
+
+function ItemCard({ item, wide = false }: { item: Item; wide?: boolean }) {
+  const { title, description, icon: Icon, accent } = item;
+  const styles = accentStyles[accent];
+  return (
+    <Card
+      as="article"
+      accent={accent}
+      spotlight
+      className={wide ? "flex h-full flex-col gap-5 lg:flex-row lg:items-center lg:gap-8" : "flex h-full flex-col"}
+    >
+      <div
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${styles.softBg} ${styles.border} ${wide ? "" : "mb-5"}`}
+      >
+        <Icon className={`h-6 w-6 ${styles.text}`} aria-hidden="true" />
+      </div>
+      <div>
+        <h3 className="text-xl font-semibold tracking-tight text-ink">{title}</h3>
+        <p className={`mt-3 text-ink-muted ${wide ? "max-w-2xl" : ""}`}>{description}</p>
+      </div>
+    </Card>
+  );
+}
+
+function PurposeTabs() {
+  const [active, setActive] = useState<TabKey>("mission");
+  const buttons = useRef<Record<TabKey, HTMLButtonElement | null>>({
+    mission: null,
+    vision: null,
+    approach: null,
+  });
+  const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
+
+  // Roving tabindex with arrow-key navigation (WAI-ARIA tabs pattern).
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    const key = tabs[next].key;
+    setActive(key);
+    buttons.current[key]?.focus();
   };
 
-  const features = [
-    {
-      title: "Expert Guidance",
-      description: "Get expert advice from certified Notion consultants with years of experience.",
-      icon: <Users className="w-6 h-6" />,
-    },
-    {
-      title: "Custom Solutions",
-      description: "Tailored Notion setups designed specifically for your workflow and business needs.",
-      icon: <Check className="w-6 h-6" />,
-    },
-    {
-      title: "Ongoing Support",
-      description: "Continued assistance to ensure you get the most out of your Notion workspace.",
-      icon: <Zap className="w-6 h-6" />,
-    },
-  ];
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      {/* Tabs */}
-      <div className="flex flex-wrap justify-center gap-4 mb-12">
-        {Object.entries(sections).map(([key, section]) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            className={`flex items-center px-6 py-3 rounded-lg font-medium transition-colors ${
-              activeTab === key
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-            }`}
-          >
-            {section.icon}
-            <span className="ml-2">{section.title}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Active Tab Content */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 mb-16">
-        <div className="prose dark:prose-invert max-w-3xl mx-auto text-center">
-          <p className="text-xl text-gray-600 dark:text-gray-300">
-            {sections[activeTab as keyof typeof sections].content}
-          </p>
+    <section className="mx-auto max-w-4xl px-6 lg:px-8">
+      <Reveal>
+        <div
+          role="tablist"
+          aria-label="Mission, vision and approach"
+          className="glass mx-auto flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full p-1"
+        >
+          {tabs.map((tab, index) => {
+            const selected = tab.key === active;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                ref={(el) => {
+                  buttons.current[tab.key] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`about-tab-${tab.key}`}
+                aria-selected={selected}
+                aria-controls="about-tabpanel"
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setActive(tab.key)}
+                onKeyDown={(event) => onKeyDown(event, index)}
+                className={`relative flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  selected ? "text-white" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="about-tab"
+                    aria-hidden="true"
+                    className="bg-brand-gradient absolute inset-0 rounded-full shadow-[0_8px_24px_-10px_rgba(37,99,235,0.7)]"
+                    transition={{ duration: duration.base, ease: ease.out }}
+                  />
+                )}
+                <Icon className="relative h-4 w-4" aria-hidden="true" />
+                <span className="relative">{tab.title}</span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </Reveal>
 
-      {/* Features */}
-      <div className="grid md:grid-cols-3 gap-8 mb-16">
-        {features.map((feature, index) => (
-          <div
-            key={index}
-            className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow"
-          >
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mb-4 text-blue-600 dark:text-blue-400">
-              {feature.icon}
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{feature.title}</h3>
-            <p className="text-gray-600 dark:text-gray-400">{feature.description}</p>
+      <Reveal delay={0.08} className="mt-8">
+        <Card className="flex min-h-48 items-center justify-center text-center md:min-h-56">
+          <div id="about-tabpanel" role="tabpanel" aria-labelledby={`about-tab-${active}`}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={current.key}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: duration.base, ease: ease.out }}
+                className="mx-auto max-w-2xl text-balance text-xl font-medium leading-relaxed text-ink md:text-2xl"
+              >
+                {current.content}
+              </motion.p>
+            </AnimatePresence>
           </div>
-        ))}
-      </div>
+        </Card>
+      </Reveal>
+    </section>
+  );
+}
 
-      {/* Team Section */}
-      <div className="text-center">
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Meet the Founder</h2>
-        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden md:max-w-2xl p-8">
-          <div className="md:flex">
-            <div className="md:shrink-0 flex justify-center">
-              <div className="h-48 w-48 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-4xl font-bold text-gray-400">
-                CJ
+function Founder() {
+  return (
+    <Section eyebrow="The team" title="Meet the Founder">
+      <Reveal>
+        <Card spotlight className="mx-auto max-w-3xl">
+          <div className="flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
+            <div className="bg-brand-gradient shrink-0 rounded-full p-1 shadow-[0_0_48px_-12px_var(--color-brand)]">
+              <div
+                role="img"
+                aria-label="CJ, founder of Notionize Consulting"
+                className="flex h-36 w-36 items-center justify-center rounded-full bg-surface text-4xl font-semibold tracking-tight text-ink md:h-40 md:w-40"
+              >
+                <span aria-hidden="true">CJ</span>
               </div>
             </div>
-            <div className="p-8">
-              <div className="uppercase tracking-wide text-sm text-blue-600 dark:text-blue-400 font-semibold">
-                Founder & Notion Expert
-              </div>
-              <p className="mt-2 text-gray-600 dark:text-gray-300">
-                With a passion for productivity and technology, I founded Notionize Consulting to help businesses and individuals unlock the full potential of Notion. My mission is to transform the way people work through smart organization and automation.
+            <div>
+              <p className="font-mono text-xs font-medium uppercase tracking-widest text-brand">
+                Founder &amp; Notion Expert
+              </p>
+              <p className="mt-3 text-pretty text-ink-muted">
+                With a passion for productivity and technology, I founded Notionize Consulting to
+                help businesses and individuals unlock the full potential of Notion. My mission is
+                to transform the way people work through smart organization and automation.
               </p>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </Card>
+      </Reveal>
+    </Section>
+  );
+}
+
+export default function AboutNotionize() {
+  return (
+    <>
+      <PurposeTabs />
+
+      <Section eyebrow="What we offer" title="Support at every step">
+        <BentoGrid>
+          {features.map((feature, index) => (
+            <BentoItem key={feature.title} colSpan={feature.colSpan}>
+              <Reveal delay={(index % 2) * 0.08} className="h-full">
+                <ItemCard item={feature} wide={feature.colSpan === 3} />
+              </Reveal>
+            </BentoItem>
+          ))}
+        </BentoGrid>
+      </Section>
+
+      <Section
+        eyebrow="Values"
+        title="Our Core Values"
+        subtitle="Guiding principles that shape our work and relationships"
+       
+      >
+        <BentoGrid>
+          {values.map((value, index) => (
+            <BentoItem key={value.title}>
+              <Reveal delay={index * 0.08} className="h-full">
+                <ItemCard item={value} />
+              </Reveal>
+            </BentoItem>
+          ))}
+        </BentoGrid>
+      </Section>
+
+      <Founder />
+    </>
   );
 }

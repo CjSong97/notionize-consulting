@@ -1,9 +1,27 @@
 // app/blog/[slug]/page.tsx
-import { getPostBySlug, getPostContent } from "@/lib/notion";
-import { notFound } from "next/navigation";
-import { BlogPost } from "@/types/post";
 import Image from "next/image";
-import { renderNotionBlocks } from "@/components/renderNotionBlocks"; // You’ll create this next
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { getPostBySlug, getPostContent } from "@/lib/notion";
+import { BlogPost } from "@/types/post";
+import { renderNotionBlocks } from "@/components/renderNotionBlocks";
+import { PageHero } from "@/components/PageHero";
+import { Aurora, Badge } from "@/components/ui";
+import { formatPostDate } from "../format";
+import ReadingProgress from "./ReadingProgress";
+
+/**
+ * Route params arrive still percent-encoded (a ":" in a Notion slug comes in
+ * as "%3A"), but the Notion query matches the raw slug, so decode first.
+ */
+function decodeSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
 
 interface BlogPostPageProps {
   params: Promise<{
@@ -12,68 +30,86 @@ interface BlogPostPageProps {
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
-  const {slug} = await params
-  const post: BlogPost | null = await getPostBySlug(slug);
+  const { slug } = await params;
+  const post: BlogPost | null = await getPostBySlug(decodeSlug(slug));
 
   if (!post) return notFound();
 
   const blocks = await getPostContent(post.id);
+  const meta = [formatPostDate(post.publishDate), post.author.filter(Boolean).join(", ")].filter(
+    Boolean,
+  );
 
   return (
-    <main className="px-6 py-12 lg:px-48">
-      <article className="prose dark:prose-invert max-w-none">
-        <h1 className="text-4xl font-bold text-primary dark:text-white mb-4">
+    <main>
+      <ReadingProgress />
+
+      {/* Cover hero. */}
+      <PageHero
+        as="header"
+        className="max-w-[68ch] pb-14 md:pb-20"
+        background={
+          <>
+            <Image
+              src={post.cover || "/default-cover.jpg"}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-canvas/70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/70 to-canvas/30" />
+            <Aurora />
+          </>
+        }
+      >
+        <Link
+          href="/blog"
+          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          All posts
+        </Link>
+        <h1 className="text-balance text-[clamp(2.2rem,5.5vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.03em] text-ink">
           {post.title}
         </h1>
-        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
-          {post.publishDate} · {post.author.join(", ")}
-        </p>
+        {meta.length > 0 && (
+          <p className="mt-6 font-mono text-xs uppercase tracking-widest text-ink-muted">
+            {meta.join(" · ")}
+          </p>
+        )}
+        {post.tags.length > 0 && (
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tags">
+            {post.tags.map((tag) => (
+              <li key={tag}>
+                <Badge>{tag}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PageHero>
 
-        <div className="relative w-full h-72 rounded-xl overflow-hidden mb-8">
-          <Image
-            src={post?.cover || "/default-cover.jpg"}
-            alt={post.title}
-            fill
-            className="object-cover"
-          />
-        </div>
-
-        <p className="text-lg leading-relaxed text-gray-700 dark:text-gray-200">
-          {post.description}
-        </p>
-
-        <div className="mt-8">
-          <strong className="text-primary dark:text-white">Tags:</strong>{" "}
-          {post.tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-block bg-blue-100 text-blue-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded dark:bg-blue-900 dark:text-blue-300"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        <div>{renderNotionBlocks(blocks)}</div>
+      <article className="prose prose-lg mx-auto max-w-[68ch] px-6 pb-24 pt-4 md:pb-32">
+        {post.description && <p className="lead">{post.description}</p>}
+        {renderNotionBlocks(blocks)}
       </article>
     </main>
   );
 }
 
-// app/blog/[slug]/page.tsx
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-    const {slug} = await params
-    const post = await getPostBySlug(slug); // ✅ await is required
-  
-    if (!post) {
-      return {
-        title: "Post Not Found | Notionize Blog",
-      };
-    }
-  
+  const { slug } = await params;
+  const post = await getPostBySlug(decodeSlug(slug));
+
+  if (!post) {
     return {
-      title: `${post.title} | Notionize Blog`,
-      description: post.description,
+      title: "Post not found",
     };
   }
-  
+
+  return {
+    title: post.title,
+    description: post.description,
+  };
+}

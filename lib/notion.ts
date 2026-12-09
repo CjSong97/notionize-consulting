@@ -34,7 +34,6 @@ export async function getAllPosts(): Promise<BlogPost[]> {
       },
     ],
   });
-  console.log(response.results);
   return response.results
     .filter((page): page is PageObjectResponse => 
       page.object === "page" && "properties" in page

@@ -1,19 +1,400 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
-/* Custom Theme */
+
+/*
+ * Design tokens. Light is the :root set, dark is the .dark set (next-themes
+ * toggles the class on <html>). Pages use the Tailwind classes generated from
+ * the @theme inline block below, e.g. bg-canvas, text-ink-muted, border-line.
+ *
+ * Contrast (WCAG AA, body text >= 4.5:1)
+ *   dark : ink/canvas 16.3, ink/surface 14.2, ink-muted/canvas 8.1, ink-muted/surface 7.0
+ *   light: ink/canvas 14.6, ink/surface 15.5, ink-muted/canvas 7.1, ink-muted/surface 7.6
+ */
+:root {
+  color-scheme: light;
+  --canvas: #f6f8fb;
+  --surface: #ffffff;
+  --surface-raised: #eef2f7;
+  --line: #d9e1ec;
+  --ink: #0a2540;
+  --ink-muted: #475569;
+  --brand: #2563eb;
+  --brand-2: #4f46e5;
+  --templates: #1d4ed8;
+  --audits: #7e22ce;
+  --automation: #166534;
+  --focus: #2563eb;
+  --danger: #b91c1c;
+  /* Glass fill strength. Higher in light mode so muted text on the header
+     pill stays >= 4.5:1 even over the navy heroes. */
+  --glass-alpha: 88%;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #06182b;
+  --surface: #0a2540;
+  --surface-raised: #0f3358;
+  --line: #1f4067;
+  --ink: #f1f5f9;
+  --ink-muted: #9db0c6;
+  --brand: #60a5fa;
+  --brand-2: #818cf8;
+  --templates: #60a5fa;
+  --audits: #c084fc;
+  --automation: #4ade80;
+  --focus: #93c5fd;
+  --danger: #f87171;
+  --glass-alpha: 70%;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-templates: var(--templates);
+  --color-audits: var(--audits);
+  --color-automation: var(--automation);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+
+  /* Theme-independent brand navies. */
+  --color-navy: #0a2540;
+  --color-navy-deep: #06182b;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+}
+
+/* Gradient fills. Backgrounds use fixed colours so white text stays AA (5.2:1+). */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+}
+
+/* Text gradient follows the theme tokens so it stays legible on both canvases. */
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+@utility glass {
+  background-color: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--line);
+}
+
 @layer base {
-  :root {
-    --background: #ffffff;
-    --foreground: #0a2540;
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
-  .dark {
-    --background: #0a2540;
-    --foreground: #ffffff;
+  ::selection {
+    background-color: color-mix(in srgb, var(--brand) 35%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* Typography plugin themed from tokens (no prose-invert needed).
+   kbd-shadows must be an RGB triplet (the plugin wraps it in rgb()). */
+.prose {
+  --tw-prose-body: var(--ink-muted);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-lead: var(--ink-muted);
+  --tw-prose-links: var(--brand);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--ink-muted);
+  --tw-prose-bullets: var(--ink-muted);
+  --tw-prose-hr: var(--line);
+  --tw-prose-quotes: var(--ink);
+  --tw-prose-quote-borders: var(--brand);
+  --tw-prose-captions: var(--ink-muted);
+  --tw-prose-kbd: var(--ink);
+  --tw-prose-kbd-shadows: 10 37 64;
+  --tw-prose-code: var(--ink);
+  --tw-prose-pre-code: var(--ink);
+  --tw-prose-pre-bg: var(--surface-raised);
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--line);
+}
+
+.dark .prose {
+  --tw-prose-kbd-shadows: 241 245 249;
+}
+
+/*
+ * Animations. Keyframes and the classes that use them live only inside the
+ * no-preference media query, so reduced-motion users get static visuals.
+ * Nothing loops faster than 6s.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes aurora-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    33% {
+      transform: translate3d(4%, -6%, 0) scale(1.08);
+    }
+    66% {
+      transform: translate3d(-5%, 4%, 0) scale(0.95);
+    }
   }
 
-  body {
-    @apply bg-[var(--background)] text-[var(--foreground)] font-sans;
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes grain-shift {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    20% {
+      transform: translate(-3%, 2%);
+    }
+    40% {
+      transform: translate(2%, -3%);
+    }
+    60% {
+      transform: translate(-2%, -2%);
+    }
+    80% {
+      transform: translate(3%, 3%);
+    }
+  }
+
+  .animate-aurora-drift {
+    animation: aurora-drift 24s ease-in-out infinite;
+  }
+
+  .animate-marquee {
+    animation: marquee 40s linear infinite;
+  }
+
+  .animate-marquee:hover,
+  .animate-marquee:focus-within {
+    animation-play-state: paused;
+  }
+
+  .animate-grain-shift {
+    animation: grain-shift 8s steps(5) infinite;
+  }
+}
+
+/* ==========================================================================
+   Page transitions (Task 3): React ViewTransition name="page".
+   Crossfade with a 10px rise, ~350ms, ease.out = cubic-bezier(0.16, 1, 0.3, 1)
+   (mirrors lib/motion.ts). Reduced motion: duration 0.
+   Shared-element names for Tasks 6/8: solution-templates, solution-audits,
+   solution-automation (set via style={{ viewTransitionName }}).
+   ========================================================================== */
+@keyframes vt-page-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(page) {
+    animation: vt-page-out 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  ::view-transition-new(page) {
+    animation: vt-page-in 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* The UA default crossfade is ~250ms, so zero it explicitly. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}
+
+/* Header stays above the animating page group and does not crossfade. */
+::view-transition-group(site-header) {
+  z-index: 10;
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* ==========================================================================
+   Hero + showcase carousel (Task 5).
+   Headline words and hero blocks rise from an already-painted state
+   (opacity 0.001, never display:none), so the server HTML is the LCP and the
+   page reads fine with JS off. The carousel progress bar is keyed on the slide
+   index and frozen via animation-play-state while the carousel is paused.
+   Reduced motion: none of these classes animate; everything is static.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-word-in {
+    from {
+      opacity: 0.001;
+      transform: translateY(0.35em);
+      filter: blur(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0.001;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes showcase-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes flow-dash {
+    to {
+      background-position: 120px 0;
+    }
+  }
+
+  .animate-hero-word {
+    animation: hero-word-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+  }
+
+  .animate-hero-rise {
+    animation: hero-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .animate-showcase-progress {
+    animation: showcase-progress 5000ms linear both;
+  }
+
+  .animate-flow-dash {
+    animation: flow-dash 6s linear infinite;
+  }
+}
+
+/*
+ * FAQ accordion (app/faq). Radix exposes the measured content height as
+ * --radix-accordion-content-height; these keyframes animate to and from it.
+ * Motion-gated: reduced-motion users get an instant open/close.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes faq-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+  }
+
+  @keyframes faq-up {
+    from {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+  .faq-content[data-state="open"] {
+    animation: faq-down 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .faq-content[data-state="closed"] {
+    animation: faq-up 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* ==========================================================================
+   Solutions pricing cards (Task 8): animated border for the "popular" card.
+   --angle is a registered <angle> property so the conic gradient can be
+   animated. Static (a fixed gradient ring) unless motion is allowed; the
+   rotation never loops faster than 6s.
+   ========================================================================== */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.popular-border {
+  background:
+    conic-gradient(
+      from var(--angle),
+      var(--popular-accent, var(--brand)) 0deg,
+      var(--brand-2) 90deg,
+      transparent 150deg,
+      transparent 210deg,
+      var(--brand-2) 270deg,
+      var(--popular-accent, var(--brand)) 360deg
+    ),
+    var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes popular-border-spin {
+    to {
+      --angle: 360deg;
+    }
+  }
+
+  .popular-border {
+    animation: popular-border-spin 6s linear infinite;
   }
 }
